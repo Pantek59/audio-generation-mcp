@@ -1,0 +1,42 @@
+name: Semantic versioning
+
+# On every push to main: compute the next semver from Conventional Commits
+# (feat!/BREAKING CHANGE -> major, feat -> minor, fix/perf/... -> patch),
+# tag the commit and publish a GitHub Release with generated notes.
+# The Docker workflow recomputes the same version independently, so an image
+# tagged with the new version is published without cross-workflow ordering.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for commit ranges)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: ver
+        uses: ./.github/actions/version-bump
+
+      - name: Tag and release
+        if: steps.ver.outputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.version }}
+        run: |
+          git -c user.name="github-actions[bot]" \
+              -c user.email="github-actions[bot]@users.noreply.github.com" \
+              tag -a "$TAG" -m "release $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            --title "audio generation MCP $TAG" \
+            --generate-notes

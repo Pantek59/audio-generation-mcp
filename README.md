@@ -1,9 +1,13 @@
-# audio-mcp
+# audio generation MCP
 
 **Self-hosted MCP server** that creates music and sound effects for
 HyperFrames videos. It runs in the LibreChat Docker stack next to
-[hyperframes-mcp](https://github.com/Pantek59/hyperframes-mcp) — same
-workspace, same project folders — with **no cloud APIs**.
+[hyperframes-mcp](https://github.com/Pantek59/hyperframes-mcp) — see that
+repository for what HyperFrames is, how the shared workspace, project
+folders, job semantics (`get_job`/`wait_job`/`list_jobs`/`cancel_job`) and
+the deployment conventions (Docker, LibreChat, ComfyUI) work; this repo
+carries the audio-generation sibling service. Everything runs locally —
+**no cloud APIs**.
 
 Two backends:
 
@@ -179,6 +183,10 @@ foreign running jobs.
 ```sh
 docker build -t audio-mcp:latest .
 ```
+
+CI publishes the built image on every merge to `main` (tags: `latest`,
+semver, short sha) to `ghcr.io/pantek59/audio-generation-mcp` — for the
+stack you can use that image directly instead of building locally.
 
 Then include [`deploy/docker-compose.snippet.yml`](deploy/docker-compose.snippet.yml)
 (mounts the **same** `./workspace:/data/projects` as hyperframes-mcp, no

@@ -1,0 +1,65 @@
+name: 'Conventional-commit version bump'
+description: 'Computes the next semver from Conventional Commits since the last v* tag. Shared by the release and Docker workflows so both see the same version in one push.'
+outputs:
+  bump:
+    description: 'major | minor | patch | none'
+    value: ${{ steps.bump.outputs.bump }}
+  version:
+    description: 'Next version tag (e.g. v0.2.0); equals the current base when bump=none'
+    value: ${{ steps.bump.outputs.version }}
+  base-version:
+    description: 'Version before the bump (tag if present, else package.json)'
+    value: ${{ steps.bump.outputs.base }}
+runs:
+  using: composite
+  steps:
+    - id: bump
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        LAST_TAG=$(git describe --abbrev=0 --tags --match 'v*' 2>/dev/null || true)
+        BASE=""
+        if [ -n "$LAST_TAG" ]; then
+          BASE="${LAST_TAG#v}"
+          SUBJECTS=$(git log "${LAST_TAG}..HEAD" --pretty=%s)
+          BODIES=$(git log "${LAST_TAG}..HEAD" --pretty=%B)
+        else
+          # First release: seed from package.json; consider every commit on main.
+          BASE=$(node -p "require('./package.json').version")
+          SUBJECTS=$(git log --pretty=%s)
+          BODIES=$(git log --pretty=%B)
+        fi
+
+        BUMP=none
+        # Major: any subject with a "!" before the colon, or a BREAKING CHANGE footer.
+        if echo "$SUBJECTS" | grep -Eq '^[a-z]+(\(.+\))?!:' \
+           || echo "$BODIES" | grep -Eqi '^BREAKING[ -]CHANGE'; then
+          BUMP=major
+        fi
+        # Minor: any feat.
+        if [ "$BUMP" = none ] && echo "$SUBJECTS" | grep -Eqi '^feat(\(.+\))?[: ]'; then
+          BUMP=minor
+        fi
+        # Patch: any recognisable Conventional Commit type.
+        if [ "$BUMP" = none ] && echo "$SUBJECTS" | grep -Eiq '^(fix|perf|refactor|docs|chore|build|ci|test|style|revert)(\(.+\))?[: ]'; then
+          BUMP=patch
+        fi
+
+        NEW="$BASE"
+        if [ "$BUMP" != none ]; then
+          NEW=$(node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map((n) => Number(n) || 0);
+            const bump = process.argv[2];
+            const out = bump === "major" ? [maj + 1, 0, 0]
+              : bump === "minor" ? [maj, min + 1, 0]
+              : [maj, min, pat + 1];
+            console.log(out.join("."));
+          ' "$BASE" "$BUMP")
+        fi
+
+        echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+        echo "version=v$NEW" >> "$GITHUB_OUTPUT"
+        echo "base=$BASE" >> "$GITHUB_OUTPUT"
+
+        echo "::notice::conventional commits -> bump=$BUMP, version=v$NEW (base $BASE)"

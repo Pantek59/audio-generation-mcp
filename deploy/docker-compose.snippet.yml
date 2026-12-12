@@ -7,6 +7,8 @@
 #   hyperframes-mcp service).
 services:
   audio-mcp:
+    # Build locally (docker build -t audio-mcp:latest .) or use the CI image:
+    # ghcr.io/pantek59/audio-generation-mcp:latest
     image: audio-mcp:latest
     container_name: audio-mcp
     restart: unless-stopped
