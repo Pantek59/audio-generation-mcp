@@ -1,0 +1,57 @@
+# Compose service snippet for audio-mcp — add to the stack's
+# docker-compose.yml next to the hyperframes-mcp service (same conventions:
+# shared workspace bind mount, no published host port, healthcheck).
+#
+#   docker build -t audio-mcp:latest .
+#   ...then include this service (or copy-paste its content below the
+#   hyperframes-mcp service).
+services:
+  audio-mcp:
+    image: audio-mcp:latest
+    container_name: audio-mcp
+    restart: unless-stopped
+    init: true
+    # No published port: LibreChat (MCP client) reaches it over the shared
+    # docker network. Uncomment for one-off local debugging:
+    # ports:
+    #   - "127.0.0.1:8092:8090"
+    environment:
+      MCP_TRANSPORT: http
+      # Listens on 8090 so the librechat.yaml snippet (http://audio-mcp:8090/mcp)
+      # and mcpSettings.allowedAddresses line up:
+      PORT: "8090"
+      MCP_AUTH_TOKEN: ${AUDIO_MCP_TOKEN:-${MCP_AUTH_TOKEN:?set MCP_AUTH_TOKEN in .env}}
+      AUDIO_WORKSPACE: /data/projects
+      AUDIO_JOBS_DIR: /data/jobs
+      AUDIO_JOB_CONCURRENCY: ${AUDIO_JOB_CONCURRENCY:-1}
+      AUDIO_WAIT_MAX_MS: ${AUDIO_WAIT_MAX_MS:-600000}
+      # ComfyUI backend shared with hyperframes-mcp (Fish Audio TTS):
+      COMFYUI_BASE_URL: ${COMFYUI_BASE_URL:-}
+      COMFYUI_API_KEY: ${COMFYUI_API_KEY:-}
+      # Optional custom API-format workflow templates (path inside container):
+      # ACE_STEP_WORKFLOW_JSON: /data/workflows/ace-step-custom.json
+      # STABLE_AUDIO_WORKFLOW_JSON: /data/workflows/stable-audio-custom.json
+      # Mastering targets (LUFS / true-peak guard):
+      AUDIO_TARGET_LUFS: ${AUDIO_TARGET_LUFS:--14}
+      AUDIO_TARGET_SFX_LUFS: ${AUDIO_TARGET_SFX_LUFS:--16}
+      AUDIO_PEAK_TARGET_DB: ${AUDIO_PEAK_TARGET_DB:--1}
+    volumes:
+      # SAME workspace as hyperframes-mcp:
+      - ./workspace:/data/projects
+      - ./audio-jobs:/data/jobs
+      # Extra SoundFonts (optional): drop .sf2 files here
+      - ./soundfonts:/data/soundfonts
+    networks:
+      - test-network
+      # If the LibreChat api container reaches MCP servers over the shared
+      # `traefik` docker network (see docs in hyperframes-mcp), add it here too:
+      # - traefik
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8090/health >/dev/null" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  test-network:

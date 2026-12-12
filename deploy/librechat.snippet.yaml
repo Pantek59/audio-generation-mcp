@@ -1,0 +1,20 @@
+# librechat.yaml snippet — register audio-mcp next to hyperframes
+mcpServers:
+  hyperframes:   # (existing entry — shown for context)
+    type: streamable-http
+    url: http://hyperframes-mcp:8080/mcp
+    headers:
+      Authorization: "Bearer ${MCP_AUTH_TOKEN}"
+  audio:
+    type: streamable-http
+    url: http://audio-mcp:8090/mcp
+    headers:
+      Authorization: "Bearer ${AUDIO_MCP_TOKEN}"
+    timeout: 600000
+
+# LibreChat blocks internal addresses by default. If your stack already sets
+# mcpSettings.allowedDomains, add the service THERE instead (current
+# LibreChat docs) — only then keep allowedAddresses as a fallback:
+mcpSettings:
+  allowedAddresses:
+    - "audio-mcp:8090"

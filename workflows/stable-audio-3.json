@@ -1,0 +1,63 @@
+{
+  "4": {
+    "inputs": { "ckpt_name": "stable-audio-3-medium.safetensors" },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": { "title": "Load Stable Audio checkpoint" }
+  },
+  "10": {
+    "inputs": { "clip_name": "t5-base.safetensors", "type": "stable_audio", "device": "default" },
+    "class_type": "CLIPLoader",
+    "_meta": { "title": "Stable Audio text encoder" }
+  },
+  "6": {
+    "inputs": { "text": "", "clip": ["10", 0] },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "Positive prompt" }
+  },
+  "7": {
+    "inputs": { "text": "", "clip": ["10", 0] },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "Negative prompt" }
+  },
+  "22": {
+    "inputs": {
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "seconds_start": 0,
+      "seconds_total": 30
+    },
+    "class_type": "ConditioningStableAudio",
+    "_meta": { "title": "Seconds conditioning" }
+  },
+  "11": {
+    "inputs": { "seconds": 30, "batch_size": 1 },
+    "class_type": "EmptyLatentAudio",
+    "_meta": { "title": "Empty audio latent" }
+  },
+  "3": {
+    "inputs": {
+      "model": ["4", 0],
+      "seed": 0,
+      "steps": 50,
+      "cfg": 4.5,
+      "sampler_name": "dpmpp_3m_sde_gpu",
+      "scheduler": "exponential",
+      "denoise": 1,
+      "positive": ["22", 0],
+      "negative": ["22", 1],
+      "latent_image": ["11", 0]
+    },
+    "class_type": "KSampler",
+    "_meta": { "title": "Sampler" }
+  },
+  "12": {
+    "inputs": { "samples": ["3", 0], "vae": ["4", 2] },
+    "class_type": "VAEDecodeAudio",
+    "_meta": { "title": "Decode audio" }
+  },
+  "20": {
+    "inputs": { "audio": ["12", 0], "filename_prefix": "audio-mcp/stable-audio", "format": "flac" },
+    "class_type": "SaveAudioAdvanced",
+    "_meta": { "title": "Save (FLAC)" }
+  }
+}
