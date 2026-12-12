@@ -312,9 +312,17 @@ async function generateViaComfy({
         thresholdDb: config.silenceThresholdDb,
         spawnFn: spawn, signal, ffmpeg: config.ffmpeg,
       });
-      // Small pre-roll keeps the very first transient unclipped.
-      offset = Math.max(0, leadingSilence - 0.005);
-      log(`leading silence ${leadingSilence.toFixed(3)} s, trimming from ${offset.toFixed(3)} s`);
+      // Trim only a real leading block that ends before most of the file
+      // (a fully-silent or late-ending block means the file itself is the
+      // problem — keep it so the error stays visible). 5 ms pre-roll keeps
+      // the very first transient unclipped.
+      if (Number.isFinite(leadingSilence) && leadingSilence > 0 && leadingSilence < runnerParams.duration * 0.75) {
+        offset = Math.max(0, leadingSilence - 0.005);
+        log(`leading silence ${leadingSilence.toFixed(3)} s, trimming from ${offset.toFixed(3)} s`);
+      } else {
+        if (!Number.isFinite(leadingSilence)) leadingSilence = 0;
+        log(`no leading block to trim (detected onset ${Number.isFinite(leadingSilence) ? leadingSilence.toFixed(3) : "end"})`);
+      }
     }
     const mastered = await postProcess(sourceFile, outFile, {
       offset,

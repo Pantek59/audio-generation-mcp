@@ -68,6 +68,33 @@ test("detectLeadingSilence finds the onset (ffmpeg required)", async (t) => {
   t.after(() => fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 });
 
+test("detectLeadingSilence ignores trailing pads (music-ends-early bug)", async (t) => {
+  if (!ffmpegOk) return t.skip("ffmpeg not available");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ftrailsil-"));
+  const pad = path.join(dir, "pad.wav");
+  // 1 s of audible content followed by 1 s of near-silence.
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y",
+    "-f", "lavfi", "-t", "1", "-i", "sine=frequency=440:sample_rate=48000",
+    "-af", "volume=0.3,apad=whole_dur=2", "-ac", "1", "-ar", "48000",
+    "-c:a", "pcm_s16le", pad]);
+  assert.equal(await detectLeadingSilence(pad, { thresholdDb: -50 }), 0);
+  t.after(() => fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+});
+
+test("detectLeadingSilence maps true leading silence to its end (ffmpeg required)", async (t) => {
+  if (!ffmpegOk) return t.skip("ffmpeg not available");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "fleadel-"));
+  const delayed = path.join(dir, "delayed.wav");
+  // 0.5 s silence, then 1 s of audible content.
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y",
+    "-f", "lavfi", "-t", "1.5", "-i", "sine=frequency=440:sample_rate=48000",
+    "-af", "volume=0.3,adelay=500,apad=whole_dur=1.5", "-ac", "1", "-ar", "48000",
+    "-c:a", "pcm_s16le", delayed]);
+  const onset = await detectLeadingSilence(delayed, { thresholdDb: -50 });
+  assert.ok(onset >= 0.4 && onset <= 0.65, `onset ${onset} should be ≈ 0.5 s`);
+  t.after(() => fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+});
+
 test("inspectAudio reports duration/peak/loudness (ffmpeg required)", async (t) => {
   if (!ffmpegOk) return t.skip("ffmpeg not available");
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "finspect-"));

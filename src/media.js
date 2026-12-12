@@ -122,15 +122,20 @@ export async function measurePeak(file, { offset = 0, duration, spawnFn, signal,
 }
 
 /**
- * First non-silent point (seconds from start) via silencedetect. Returns 0
- * when the file starts loud. A tiny guard band is NOT added here — callers
- * decide the pre-roll.
+ * Leading silence = a silence block that starts at (effectively) 0 seconds;
+ * the onset is where that block ends. Trailing silences (music that ends
+ * early, padded tails) do NOT count — a first silence_end mid-file is not a
+ * leading block. Returns 0 when the file starts loud.
  */
-export async function detectLeadingSilence(file, { thresholdDb = -50, spawnFn, signal, ffmpeg, timeoutMs = 300000 } = {}) {
+export async function detectLeadingSilence(file, { thresholdDb = -50, startEpsilon = 0.001, spawnFn, signal, ffmpeg, timeoutMs = 300000 } = {}) {
   const result = await runFilter(file, `silencedetect=noise=${thresholdDb}dB:d=0.01`, { spawnFn, signal, ffmpeg, timeoutMs });
-  const matches = [...result.stderr.matchAll(/silence_end:\s*(\d+(?:\.\d+)?)/g)];
-  if (matches.length === 0) return 0;
-  return Number(matches[0][1]);
+  const starts = [...result.stderr.matchAll(/silence_start:\s*(-?\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  const ends = [...result.stderr.matchAll(/silence_end:\s*(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  if (starts.length === 0 || starts[0] > startEpsilon) return 0;
+  // A leading block may have no silence_end inside a fully silent file
+  // (silence_end is emitted only when audio returns above the threshold or
+  // the input ends); fall back to the file end in that case.
+  return ends.length > 0 ? ends[0] : Infinity;
 }
 
 // ── post chain ───────────────────────────────────────────────────────────
