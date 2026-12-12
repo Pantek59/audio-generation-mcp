@@ -133,13 +133,21 @@ ACE-Step 1.5 (installed on the deployment, verified via `/object_info`):
 | `ace_step_1.5_turbo_aio.safetensors` (~9.3 GB) | `models/checkpoints/` (from [Comfy-Org/ace_step_1.5_ComfyUI_files](https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files)) |
 
 Stable Audio 3 (weights **not yet installed** — `comfyui_status` reports
-their absence until they land via the model-manager folders):
+their absence until they land; all files come from
+[Comfy-Org/stable-audio-3](https://huggingface.co/Comfy-Org/stable-audio-3),
+which is **not gated** and ships ComfyUI single-file format):
 
-| File | Folder |
-|---|---|
-| Stable Audio 3 checkpoint (small SFX and/or medium) | `models/checkpoints/` (repackaged SA checkpoints) |
-| `t5-base.safetensors` text encoder | `models/clip/` |
-| (optional) Stable Audio audio encoder | `models/audio_encoders/` |
+| File | Size | Folder |
+|---|---|---|
+| `stable_audio_3_small_sfx.safetensors` | ~2.1 GB | `models/checkpoints/` (default for `generate_sfx` `model:"small"`) |
+| `stable_audio_3_medium.safetensors` | ~8.6 GB | `models/checkpoints/` (default for `model:"medium"`) |
+| `t5gemma_b_b_ul2.safetensors` | ~1.1 GB | `models/text_encoders/` (**not** `models/clip/` — CLIPLoader reads `text_encoders/`; `t5-base` only applies to the older Stable Audio Open 1.0) |
+
+Optional: `stable_audio_3_small_music.safetensors` (small music variant) and
+the `_base` full-precision variants live in the same repo. Sampler defaults
+match the official local template (`lcm` / `simple`, 50 steps, cfg 7). The
+`model:"small" | "medium"` parameter of `generate_sfx` picks the checkpoint
+via `STABLE_AUDIO_CHECKPOINT_SMALL` / `STABLE_AUDIO_CHECKPOINT_MEDIUM`.
 
 Availability is detected via env-tunable regexes
 (`AUDIO_SA3_SMALL_RE`, `AUDIO_SA3_MEDIUM_RE`, `AUDIO_SA3_CLIP_RE`, …) against
@@ -226,7 +234,9 @@ LibreChat docs).
 | `COMFYUI_BASE_URL` / `COMFYUI_API_KEY` | _(empty)_ | ComfyUI server (same env as hyperframes-mcp) |
 | `ACE_STEP_WORKFLOW_JSON` / `STABLE_AUDIO_WORKFLOW_JSON` | _(built-ins)_ | Custom API-format workflow templates |
 | `ACE_STEP_CHECKPOINT` / `ACE_STEP_STEPS` / `ACE_CFG` / `ACE_SHIFT` | turbo AIO / 8 / 1 / 3 | ACE-Step widget overrides |
-| `STABLE_AUDIO_CHECKPOINT` / `STABLE_AUDIO_CLIP` / `SA3_STEPS` / `SA3_CFG` | medium / `t5-base.safetensors` / 50 / 4.5 | Stable Audio widget overrides |
+| `STABLE_AUDIO_CHECKPOINT_SMALL` / `STABLE_AUDIO_CHECKPOINT_MEDIUM` | `stable_audio_3_small_sfx.safetensors` / `stable_audio_3_medium.safetensors` | Per-model SA3 checkpoint names (or override both with `STABLE_AUDIO_CHECKPOINT`) |
+| `STABLE_AUDIO_CLIP` | `t5gemma_b_b_ul2.safetensors` | SA3 text encoder file name |
+| `SA3_STEPS` / `SA3_CFG` | 50 / 7 | Stable Audio sampler overrides |
 | `AUDIO_ACE_MODEL_RE` / `AUDIO_SA3_SMALL_RE` / `AUDIO_SA3_MEDIUM_RE` / `AUDIO_SA3_CLIP_RE` | see `.env.example` | Model-presence detection regexes |
 
 ## Development
@@ -258,8 +268,9 @@ pinned GeneralUser GS), ffmpeg mastering maths, and an MCP stdio end-to-end.
   `/opt/soundfonts/GeneralUser-GS-LICENSE.txt`.
 - **ACE-Step 1.5** — model files by ACE-Step/Comfy-Org (see the model card on
   Hugging Face for the current licence terms before commercial use).
-- **Stable Audio 3** — Stability AI weights are gated on Hugging Face; review
-  and accept the Stability AI licence for your deployment (non-commercial /
-  commercial terms apply per tier).
+- **Stable Audio 3** — Stability AI weights under the Stable Audio
+  Community licence (plus Gemma Terms of Use for the `t5gemma` text
+  encoder components — review the use restrictions before commercial use).
+  The Comfy-Org repackaging is not gated, but the licence terms still apply.
 - **Server code** — same-origin as this repository; it uses
   `@modelcontextprotocol/sdk` (MIT) and `zod` (MIT).

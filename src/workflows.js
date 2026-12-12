@@ -27,10 +27,11 @@ export function getWorkflowConfig(env = process.env) {
     aceSteps: positiveInt(env.ACE_STEP_STEPS, 8),
     aceCfg: positiveFloat(env.ACE_CFG, 1),
     aceShift: positiveFloat(env.ACE_SHIFT, 3),
-    stableAudioCheckpoint: String(env.STABLE_AUDIO_CHECKPOINT || "stable-audio-3-medium.safetensors").trim(),
-    stableAudioClip: String(env.STABLE_AUDIO_CLIP || "t5-base.safetensors").trim(),
+    stableAudioCheckpoint: String(env.STABLE_AUDIO_CHECKPOINT_MEDIUM || env.STABLE_AUDIO_CHECKPOINT || "stable_audio_3_medium.safetensors").trim(),
+    stableAudioCheckpointSmall: String(env.STABLE_AUDIO_CHECKPOINT_SMALL || "stable_audio_3_small_sfx.safetensors").trim(),
+    stableAudioClip: String(env.STABLE_AUDIO_CLIP || "t5gemma_b_b_ul2.safetensors").trim(),
     sa3Steps: positiveInt(env.SA3_STEPS, 50),
-    sa3Cfg: positiveFloat(env.SA3_CFG, 4.5),
+    sa3Cfg: positiveFloat(env.SA3_CFG, 7),
   };
 }
 
@@ -149,7 +150,7 @@ function prependTag(tags, tag) {
 
 // ── Stable Audio 3 ───────────────────────────────────────────────────────
 
-export function buildStableAudioWorkflow(template, { prompt, negativePrompt, seed, seconds }, env = process.env) {
+export function buildStableAudioWorkflow(template, { prompt, negativePrompt, seed, seconds, model = "small" }, env = process.env) {
   const cfg = getWorkflowConfig(env);
   const workflow = structuredClone(template);
   const loader = find(workflow, (n) => n.class_type === "CheckpointLoaderSimple" && isStr(n, "ckpt_name"));
@@ -165,7 +166,9 @@ export function buildStableAudioWorkflow(template, { prompt, negativePrompt, see
       "an EmptyLatentAudio node, a KSampler and a SaveAudio node"
     );
   }
-  loader.inputs.ckpt_name = cfg.stableAudioCheckpoint;
+  loader.inputs.ckpt_name = model === "medium"
+    ? cfg.stableAudioCheckpoint
+    : (cfg.stableAudioCheckpointSmall || cfg.stableAudioCheckpoint);
   clipLoader.inputs.clip_name = cfg.stableAudioClip;
   const posLinked = secondsNode && Array.isArray(secondsNode.inputs?.positive) ? secondsNode.inputs.positive[0] : null;
   const positive = posLinked != null
@@ -198,7 +201,7 @@ export function getModelChecks(env = process.env) {
     aceSplitUnet: re("AUDIO_ACE_UNET_RE", "^acestep_v1\\.5"),
     sa3Small: re("AUDIO_SA3_SMALL_RE", "stable[_-]audio.*small|stable[_-]audio[_-]open[_-]small"),
     sa3Medium: re("AUDIO_SA3_MEDIUM_RE", "stable[_-]audio[_ -]?3|stable[_-]audio.*medium"),
-    sa3Clip: re("AUDIO_SA3_CLIP_RE", "^t5-base"),
+    sa3Clip: re("AUDIO_SA3_CLIP_RE", "t5gemma|t5-base"),
     audioEncoder: re("AUDIO_AUDIO_ENCODER_RE", "stable[_-]audio|sgm"),
   };
 }

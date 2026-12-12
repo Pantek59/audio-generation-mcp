@@ -155,6 +155,7 @@ export function validateSfxParams(params, config) {
     seed,
     seconds,
     duration,
+    model,
   };
 }
 
@@ -342,6 +343,7 @@ async function generateViaComfy({
     log(`mastered: ${mastered.mode} gain ${mastered.gainDb} dB`);
     const out = await publishRendered({ config, projectDir, name, ext: ".wav", renderedFile: outFile, jobId: job.id, signal, extraData: {
       seed: runnerParams.seed,
+      model: kind === "generate_sfx" ? runnerParams.model : undefined,
       prompt: kind === "generate_music" ? runnerParams.prompt : undefined,
       leadingSilenceSec: leadingSilence,
       normalise: mastered,

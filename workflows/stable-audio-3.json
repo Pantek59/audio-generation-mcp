@@ -1,13 +1,13 @@
 {
   "4": {
-    "inputs": { "ckpt_name": "stable-audio-3-medium.safetensors" },
+    "inputs": { "ckpt_name": "stable_audio_3_small_sfx.safetensors" },
     "class_type": "CheckpointLoaderSimple",
-    "_meta": { "title": "Load Stable Audio checkpoint" }
+    "_meta": { "title": "Load Stable Audio 3 checkpoint (small SFX by default; medium chosen via STABLE_AUDIO_CHECKPOINT_MEDIUM)" }
   },
   "10": {
-    "inputs": { "clip_name": "t5-base.safetensors", "type": "stable_audio", "device": "default" },
+    "inputs": { "clip_name": "t5gemma_b_b_ul2.safetensors", "type": "stable_audio", "device": "default" },
     "class_type": "CLIPLoader",
-    "_meta": { "title": "Stable Audio text encoder" }
+    "_meta": { "title": "Stable Audio text encoder (t5gemma-b-b-ul2, from Comfy-Org/stable-audio-3)" }
   },
   "6": {
     "inputs": { "text": "", "clip": ["10", 0] },
@@ -19,16 +19,6 @@
     "class_type": "CLIPTextEncode",
     "_meta": { "title": "Negative prompt" }
   },
-  "22": {
-    "inputs": {
-      "positive": ["6", 0],
-      "negative": ["7", 0],
-      "seconds_start": 0,
-      "seconds_total": 30
-    },
-    "class_type": "ConditioningStableAudio",
-    "_meta": { "title": "Seconds conditioning" }
-  },
   "11": {
     "inputs": { "seconds": 30, "batch_size": 1 },
     "class_type": "EmptyLatentAudio",
@@ -39,16 +29,16 @@
       "model": ["4", 0],
       "seed": 0,
       "steps": 50,
-      "cfg": 4.5,
-      "sampler_name": "dpmpp_3m_sde_gpu",
-      "scheduler": "exponential",
+      "cfg": 7,
+      "sampler_name": "lcm",
+      "scheduler": "simple",
       "denoise": 1,
-      "positive": ["22", 0],
-      "negative": ["22", 1],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
       "latent_image": ["11", 0]
     },
     "class_type": "KSampler",
-    "_meta": { "title": "Sampler" }
+    "_meta": { "title": "Sampler (official SA3 defaults: 50 steps, cfg 7, lcm/simple)" }
   },
   "12": {
     "inputs": { "samples": ["3", 0], "vae": ["4", 2] },
